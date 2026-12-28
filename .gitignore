@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+assets/checkpoints/*.pt
+assets/equigrasp_nano_deployed.pt
+*.onnx
+.DS_Store
+paper/

@@ -1,0 +1,48 @@
+{
+  "episodes": 50,
+  "seed": 2026,
+  "results": {
+    "equigrasp_nano": {
+      "label": "EquiGrasp-Nano (Deploy, Ours)",
+      "successes": 48,
+      "episodes": 50,
+      "success_rate_pct": 96.0
+    },
+    "equiv_grasp_std": {
+      "label": "EquivGrasp-Std (C4 Baseline)",
+      "successes": 48,
+      "episodes": 50,
+      "success_rate_pct": 96.0
+    },
+    "tf_grasp": {
+      "label": "TF-Grasp (ICRA'22 Transformer)",
+      "successes": 46,
+      "episodes": 50,
+      "success_rate_pct": 92.0
+    },
+    "plain_nano": {
+      "label": "PlainNano (w/o C4)",
+      "successes": 47,
+      "episodes": 50,
+      "success_rate_pct": 94.0
+    },
+    "mobilenetv3_grasp": {
+      "label": "MobileNetV3-Grasp",
+      "successes": 47,
+      "episodes": 50,
+      "success_rate_pct": 94.0
+    },
+    "grconvnet": {
+      "label": "GR-ConvNet (IROS'20)",
+      "successes": 45,
+      "episodes": 50,
+      "success_rate_pct": 90.0
+    },
+    "ggcnn": {
+      "label": "GG-CNN (RSS'18)",
+      "successes": 10,
+      "episodes": 50,
+      "success_rate_pct": 20.0
+    }
+  }
+}

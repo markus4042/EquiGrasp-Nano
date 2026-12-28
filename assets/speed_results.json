@@ -1,0 +1,94 @@
+{
+  "img_size": 128,
+  "torchscript_kb": 737.4,
+  "entries": [
+    {
+      "label": "EquiGrasp-Nano (Train)",
+      "name": "equigrasp_nano",
+      "deployed": false,
+      "canonical_params": 47985,
+      "runtime_params": 47985,
+      "cpu_ms": 30.245,
+      "cpu_fps": 33.1,
+      "gpu_ms": 12.822,
+      "gpu_fps": 78.0
+    },
+    {
+      "label": "EquiGrasp-Nano (Deploy)",
+      "name": "equigrasp_nano",
+      "deployed": true,
+      "canonical_params": 47985,
+      "runtime_params": 171625,
+      "cpu_ms": 16.958,
+      "cpu_fps": 59.0,
+      "gpu_ms": 1.519,
+      "gpu_fps": 658.2
+    },
+    {
+      "label": "EquiGrasp-Pico (Deploy)",
+      "name": "equigrasp_pico",
+      "deployed": true,
+      "canonical_params": 27687,
+      "runtime_params": 98889,
+      "cpu_ms": 13.577,
+      "cpu_fps": 73.7,
+      "gpu_ms": 1.643,
+      "gpu_fps": 608.6
+    },
+    {
+      "label": "EquivGrasp-Std (C4 Base)",
+      "name": "equiv_grasp_std",
+      "deployed": false,
+      "canonical_params": 184301,
+      "runtime_params": 184301,
+      "cpu_ms": 34.065,
+      "cpu_fps": 29.4,
+      "gpu_ms": 4.562,
+      "gpu_fps": 219.2
+    },
+    {
+      "label": "TF-Grasp (ICRA'22)",
+      "name": "tf_grasp",
+      "deployed": false,
+      "canonical_params": 304829,
+      "runtime_params": 304829,
+      "cpu_ms": 15.628,
+      "cpu_fps": 64.0,
+      "gpu_ms": 2.376,
+      "gpu_fps": 420.8
+    },
+    {
+      "label": "GG-CNN (RSS'18)",
+      "name": "ggcnn",
+      "deployed": false,
+      "canonical_params": 69845,
+      "runtime_params": 69845,
+      "cpu_ms": 5.937,
+      "cpu_fps": 168.4,
+      "gpu_ms": 0.59,
+      "gpu_fps": 1693.9
+    },
+    {
+      "label": "MobileNetV3-Grasp",
+      "name": "mobilenetv3_grasp",
+      "deployed": false,
+      "canonical_params": 135157,
+      "runtime_params": 135157,
+      "cpu_ms": 18.57,
+      "cpu_fps": 53.9,
+      "gpu_ms": 2.338,
+      "gpu_fps": 427.7
+    },
+    {
+      "label": "GR-ConvNet (IROS'20)",
+      "name": "grconvnet",
+      "deployed": false,
+      "canonical_params": 1898981,
+      "runtime_params": 1898981,
+      "cpu_ms": 34.49,
+      "cpu_fps": 29.0,
+      "gpu_ms": 1.759,
+      "gpu_fps": 568.5
+    }
+  ]
+}

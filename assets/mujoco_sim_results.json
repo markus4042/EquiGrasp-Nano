@@ -1,0 +1,41 @@
+{
+  "episodes": 30,
+  "seed": 777,
+  "results": {
+    "equigrasp_nano": {
+      "label": "EquiGrasp-Nano (Deploy)",
+      "successes": 28,
+      "episodes": 30,
+      "success_rate_pct": 93.3,
+      "mean_lift_height_m": 0.1733
+    },
+    "plain_nano": {
+      "label": "PlainNano (w/o C4)",
+      "successes": 27,
+      "episodes": 30,
+      "success_rate_pct": 90.0,
+      "mean_lift_height_m": 0.1728
+    },
+    "ggcnn": {
+      "label": "GG-CNN (RSS'18)",
+      "successes": 20,
+      "episodes": 30,
+      "success_rate_pct": 66.7,
+      "mean_lift_height_m": 0.1303
+    },
+    "mobilenetv3_grasp": {
+      "label": "MobileNetV3-Grasp",
+      "successes": 30,
+      "episodes": 30,
+      "success_rate_pct": 100.0,
+      "mean_lift_height_m": 0.1828
+    },
+    "grconvnet": {
+      "label": "GR-ConvNet (IROS'20)",
+      "successes": 26,
+      "episodes": 30,
+      "success_rate_pct": 86.7,
+      "mean_lift_height_m": 0.1559
+    }
+  }
+}

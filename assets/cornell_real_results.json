@@ -1,0 +1,205 @@
+{
+  "num_samples": 885,
+  "img_size": 128,
+  "epochs": 38,
+  "iw": {
+    "equigrasp_nano": {
+      "model": "equigrasp_nano",
+      "params": 47985,
+      "fold_accs": [
+        81.36,
+        92.66,
+        92.66,
+        93.22,
+        93.22
+      ],
+      "mean_acc": 90.62,
+      "std_acc": 4.64,
+      "mean_iou": 0.56
+    },
+    "equigrasp_no_geofreq": {
+      "model": "equigrasp_no_geofreq",
+      "params": 46779,
+      "fold_accs": [
+        90.96,
+        88.14,
+        88.7,
+        85.31,
+        92.66
+      ],
+      "mean_acc": 89.15,
+      "std_acc": 2.51,
+      "mean_iou": 0.55
+    },
+    "equiv_grasp_std": {
+      "model": "equiv_grasp_std",
+      "params": 184301,
+      "fold_accs": [
+        85.31,
+        96.61,
+        93.79,
+        91.53,
+        90.96
+      ],
+      "mean_acc": 91.64,
+      "std_acc": 3.74,
+      "mean_iou": 0.57
+    },
+    "tf_grasp": {
+      "model": "tf_grasp",
+      "params": 304829,
+      "fold_accs": [
+        81.92,
+        79.66,
+        89.27,
+        82.49,
+        81.36
+      ],
+      "mean_acc": 82.94,
+      "std_acc": 3.3,
+      "mean_iou": 0.51
+    },
+    "mobilenetv3_grasp": {
+      "model": "mobilenetv3_grasp",
+      "params": 135157,
+      "fold_accs": [
+        88.14,
+        92.66,
+        94.92,
+        93.22,
+        93.22
+      ],
+      "mean_acc": 92.43,
+      "std_acc": 2.28,
+      "mean_iou": 0.445
+    },
+    "grconvnet": {
+      "model": "grconvnet",
+      "params": 1898981,
+      "fold_accs": [
+        86.44,
+        89.83,
+        89.27,
+        83.62,
+        88.7
+      ],
+      "mean_acc": 87.57,
+      "std_acc": 2.29,
+      "mean_iou": 0.4086
+    },
+    "ggcnn": {
+      "model": "ggcnn",
+      "params": 69845,
+      "fold_accs": [
+        70.62,
+        76.27,
+        74.01,
+        74.58,
+        76.84
+      ],
+      "mean_acc": 74.46,
+      "std_acc": 2.19,
+      "mean_iou": 0.3453
+    }
+  },
+  "ow": {
+    "equigrasp_nano": {
+      "model": "equigrasp_nano",
+      "params": 47985,
+      "fold_accs": [
+        82.78,
+        87.78,
+        92.53,
+        89.71,
+        92.61
+      ],
+      "mean_acc": 89.08,
+      "std_acc": 3.64,
+      "mean_iou": 0.424
+    },
+    "equigrasp_no_geofreq": {
+      "model": "equigrasp_no_geofreq",
+      "params": 46779,
+      "fold_accs": [
+        90.56,
+        88.89,
+        90.23,
+        89.14,
+        89.77
+      ],
+      "mean_acc": 89.72,
+      "std_acc": 0.63,
+      "mean_iou": 0.4276
+    },
+    "equiv_grasp_std": {
+      "model": "equiv_grasp_std",
+      "params": 184301,
+      "fold_accs": [
+        86.67,
+        87.78,
+        94.83,
+        89.71,
+        94.32
+      ],
+      "mean_acc": 90.66,
+      "std_acc": 3.34,
+      "mean_iou": 0.4316
+    },
+    "tf_grasp": {
+      "model": "tf_grasp",
+      "params": 304829,
+      "fold_accs": [
+        87.22,
+        83.33,
+        81.03,
+        84.57,
+        85.8
+      ],
+      "mean_acc": 84.39,
+      "std_acc": 2.12,
+      "mean_iou": 0.4017
+    },
+    "mobilenetv3_grasp": {
+      "model": "mobilenetv3_grasp",
+      "params": 135157,
+      "fold_accs": [
+        95.0,
+        91.67,
+        90.8,
+        93.71,
+        93.75
+      ],
+      "mean_acc": 92.99,
+      "std_acc": 1.53,
+      "mean_iou": 0.4543
+    },
+    "grconvnet": {
+      "model": "grconvnet",
+      "params": 1898981,
+      "fold_accs": [
+        91.67,
+        81.67,
+        91.95,
+        88.0,
+        93.18
+      ],
+      "mean_acc": 89.29,
+      "std_acc": 4.19,
+      "mean_iou": 0.4211
+    },
+    "ggcnn": {
+      "model": "ggcnn",
+      "params": 69845,
+      "fold_accs": [
+        70.56,
+        65.56,
+        83.33,
+        88.57,
+        76.14
+      ],
+      "mean_acc": 76.83,
+      "std_acc": 8.33,
+      "mean_iou": 0.3616
+    }
+  }
+}
