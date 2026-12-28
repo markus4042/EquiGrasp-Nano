@@ -2,7 +2,7 @@
 
 # EquiGrasp-Nano
 
-**48K-parameter $C_4$-equivariant planar grasp detection in pure PyTorch — folding to 658 FPS standard `Conv2d` at deployment.**
+Lightweight $C_4$-equivariant planar grasp detection in pure PyTorch (48K training parameters), folding into standard `Conv2d` layers at deployment (658 FPS on RTX 2000 Ada).
 
 [![CI](https://github.com/markus4042/EquiGrasp-Nano/actions/workflows/ci.yml/badge.svg)](https://github.com/markus4042/EquiGrasp-Nano/actions/workflows/ci.yml)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
@@ -15,68 +15,70 @@
 
 <img src="assets/figures/mujoco_demo.gif" width="84%" alt="MuJoCo 3D pick-and-lift animation">
 
-*Real-time MuJoCo 3.2.7 demo: deployed `EquiGrasp-Nano` (1.52 ms GPU) predicts a single-shot grasp from noisy cluttered RGB-D input, followed by PD pick-and-lift (96.0% success across 50 episodes).*
+*MuJoCo 3.2.7 demo: deployed `EquiGrasp-Nano` (1.52 ms on GPU) predicts a grasp from noisy cluttered RGB-D input, followed by PD-controlled pick-and-lift (96.0% success over 50 episodes).*
 
 </div>
 
 ---
 
-## Highlights
+## Overview
 
-| Metric | Value | Notes |
+| Metric | Value | Details |
 | --- | --- | --- |
-| **Train / Deploy Params** | **47,985 / 171,625** | `.deploy()` unfolds 4 orientations into standard `nn.Conv2d` (`737.4 KB` TorchScript) |
-| **Inference Speed (`128x128`)** | **1.52 ms (658 FPS) GPU** / **16.96 ms (59 FPS) CPU** | **8.44x** GPU / **1.78x** CPU speedup over the multi-branch training graph |
-| **Exact $C_4$ Equivariance** | **`4.32e-7` (train)** / **`5.44e-7` (deploy)** | Zero external dependencies (`escnn` / `e2cnn` not required); verified in FP32 `eval()` |
-| **Real & 3D Sim Results** | **90.62%** Cornell IW / **96.0%** Cluttered MuJoCo | Trained from scratch at `128x128` RGB-D |
+| Parameters (Train / Deploy) | `47,985` / `171,625` | `.deploy()` unfolds the 4 rotated kernels into standard `nn.Conv2d` (`737.4 KB` TorchScript) |
+| Latency (`128x128` RGB-D) | GPU `1.52 ms` (658 FPS) / CPU `16.96 ms` (59 FPS) | `8.44x` faster on GPU and `1.78x` faster on CPU than the training graph |
+| $C_4$ Equivariance Error | `4.32e-7` (train) / `5.44e-7` (deploy) | Pure PyTorch (no `escnn` or `e2cnn`), measured in FP32 `eval()` mode |
+| Grasp Accuracy | Cornell IW `90.62%` / Cluttered MuJoCo `96.0%` | Trained from scratch at `128x128` RGB-D |
 
 ---
 
-## Core Idea: Alternating Irrep Angle Decoding
+## How It Works
 
-Parallel-jaw grasp rectangles are $\pi$-periodic: rotating an image by $90^\circ$ shifts $\theta \mapsto \theta + \pi/2$, which flips the sign of the double-angle representation:
+A parallel-jaw gripper is symmetric under a $180^\circ$ rotation ($\pi$-periodic). When the input image is rotated by $90^\circ$, the grasp angle shifts from $\theta$ to $\theta + \pi/2$, which flips the sign of the double-angle encoding:
 
 $$(\cos 2\theta, \sin 2\theta) \;\mapsto\; (-\cos 2\theta, -\sin 2\theta)$$
 
-Instead of breaking this symmetry with group pooling or a standard $1 \times 1$ head, `EquiGraspNano` decomposes its final $C_4$-regular feature map $F = (F_0, F_1, F_2, F_3)$ into two irreducible representations:
+If a $C_4$ group-equivariant backbone ends with standard group pooling or a regular $1 \times 1$ conv head, this sign-flip property is lost. `EquiGraspNano` splits its final $C_4$ feature map $F = (F_0, F_1, F_2, F_3)$ into two parts:
 
-- **Trivial irrep** $F_{\text{inv}} = \frac{1}{4}(F_0 + F_1 + F_2 + F_3)$ &rarr; grasp quality $Q$, width $W$, and auxiliary log-variance $\log \sigma^2$.
-- **Alternating irrep** $F_{\text{alt}} = \frac{1}{4}(F_0 - F_1 + F_2 - F_3)$ &rarr; bias-free `Tanh` MLP ($f(-x) = -f(x)$) &rarr; $(\cos 2\theta, \sin 2\theta)$.
+- The mean across the 4 orientations, $F_{\text{inv}} = \frac{1}{4}(F_0 + F_1 + F_2 + F_3)$, is invariant to $90^\circ$ rotations and predicts grasp quality $Q$, gripper width $W$, and log-variance $\log \sigma^2$.
+- The alternating sum, $F_{\text{alt}} = \frac{1}{4}(F_0 - F_1 + F_2 - F_3)$, flips sign under $90^\circ$ rotations. Passing it through a bias-free `Tanh` MLP ($f(-x) = -f(x)$) preserves exact sign-flip equivariance for $(\cos 2\theta, \sin 2\theta)$.
 
 <div align="center">
 <img src="assets/figures/architecture.png" width="94%" alt="EquiGrasp-Nano architecture">
 </div>
 
-An optional `GeoFreqStem` prepends 6 fixed isotropic geometric cues (local $5\times 5$ high-pass residual, $1/4$-normalized Laplacian, and Sobel magnitude for luminance and depth) with 6 learnable scalar channel weights.
+The model also includes an optional `GeoFreqStem` front end. It applies three fixed isotropic filters (a $5\times 5$ local high-pass residual, a $1/4$-normalized Laplacian, and Sobel gradient magnitude) to luminance and depth, scales the 6 resulting maps with learnable scalar weights, and concatenates them with the raw input.
 
 ---
 
-## 30-Second Quick Start
+## Quick Start
 
 ```bash
 git clone https://github.com/markus4042/EquiGrasp-Nano.git
 cd EquiGrasp-Nano
 pip install -e .                 # core PyTorch package
-# pip install -e ".[sim,dev]"    # optional: MuJoCo 3D sim + pytest
+# pip install -e ".[sim,dev]"    # optional: MuJoCo 3D sim and pytest
 ```
+
+Minimal inference example:
 
 ```python
 import torch
 from equigrasp_nano.models import build_equigrasp_nano
 
 model = build_equigrasp_nano("nano", in_channels=4, use_geofreq=True).eval()
-x = torch.randn(1, 4, 128, 128)  # RGB-D input (H, W divisible by 4)
+x = torch.randn(1, 4, 128, 128)  # 4-channel RGB-D input (H and W divisible by 4)
 
 out_train = model(x)             # dict: q, q_logit, cos, sin, width, log_var
 
-# Fold C4 rotations, multi-branch RepC4 blocks, and BatchNorm into standard nn.Conv2d
+# Fold C4 rotations, multi-branch blocks, and BatchNorm into standard nn.Conv2d
 model.deploy()
 out_deploy = model(x)
 
 print("Max train vs. deploy diff:", (out_train["cos"] - out_deploy["cos"]).abs().max().item())
 ```
 
-Run the equivariance and `.deploy()` equivalence tests:
+Run the unit tests for equivariance and `.deploy()` equivalence:
 
 ```bash
 python tests/test_equivariance_and_deploy.py
@@ -84,11 +86,11 @@ python tests/test_equivariance_and_deploy.py
 
 ---
 
-## Results
+## Benchmarks
 
-### Cornell Grasping Dataset (Real RGB-D, 885 scenes, 5-fold CV)
+### Cornell Grasping Dataset (885 scenes, 5-fold CV)
 
-All models trained from scratch at `128x128` RGB-D for 38 epochs per fold (`IoU >= 0.25`, `|delta_theta| <= 30 deg`).
+All models are trained from scratch on `128x128` RGB-D for 38 epochs per fold using the standard rectangle metric (`IoU >= 0.25` and angle error `<= 30 deg`).
 
 | Model | Train Params | Image-Wise (IW) % | Object-Wise (OW) % | GPU Latency (ms) |
 | --- | ---: | ---: | ---: | ---: |
@@ -105,7 +107,7 @@ All models trained from scratch at `128x128` RGB-D for 38 epochs per fold (`IoU 
 </div>
 
 <details>
-<summary><strong>Cornell benchmark chart &amp; evaluation protocol notes</strong></summary>
+<summary>Cornell benchmark chart and evaluation protocol details</summary>
 
 <br>
 
@@ -113,16 +115,16 @@ All models trained from scratch at `128x128` RGB-D for 38 epochs per fold (`IoU 
 <img src="assets/figures/cornell_benchmark.png" width="92%" alt="Cornell 5-fold benchmark">
 </div>
 
-- Each `640x480` RGB-D frame is cropped to `320x320` around the mean ground-truth grasp center and resized to `128x128` (common in open-source Cornell codebases).
-- The OW split groups consecutive 4-image blocks (`id // 4`) within folders as an approximate object-wise partition.
-- Fold accuracy reports the best validation-fold epoch per fold.
-- `TF-Grasp-Lite` is a lightweight window-attention U-Net trained from scratch (not the official ImageNet-pretrained Swin backbone).
+- Each `640x480` RGB-D image is cropped to `320x320` around the mean ground-truth grasp center and resized to `128x128`, following common open-source Cornell scripts.
+- The OW split groups consecutive 4-image blocks (`id // 4`) within folders as an approximate object-wise split.
+- Reported fold scores use the best validation-fold epoch per fold.
+- `TF-Grasp-Lite` is a lightweight window-attention U-Net trained from scratch without ImageNet-pretrained Swin weights.
 
 </details>
 
-### 3D MuJoCo Pick-and-Lift &amp; Latency
+### MuJoCo 3.2.7 Pick-and-Lift and Inference Speed
 
-Single-shot overhead RGB-D grasp prediction followed by PD-controlled pick-and-lift in MuJoCo 3.2.7 (success: final object height `> 0.11 m`). Latency measured at `1 x 4 x 128 x 128` on an RTX 2000 Ada Laptop GPU (FP32) and host CPU (default PyTorch threading).
+In MuJoCo 3.2.7, the model predicts one grasp from an overhead RGB-D image, and a PD controller executes the descent, jaw closure, and lift (success is defined as lifting an object above `0.11 m`). Latency is measured at `1 x 4 x 128 x 128` on an RTX 2000 Ada Laptop GPU (FP32) and host CPU (default PyTorch threading).
 
 | Model | Single-Object (30 eps) | Cluttered 3-4 Obj + Noise (50 eps) | GPU (ms / FPS) | CPU (ms / FPS) |
 | --- | ---: | ---: | ---: | ---: |
@@ -137,11 +139,11 @@ Single-shot overhead RGB-D grasp prediction followed by PD-controlled pick-and-l
 | GG-CNN | 66.7% (20/30) | 20.0% (10/50) | 0.59 / 1693.9 | 5.94 / 168.4 |
 
 <details>
-<summary><strong>Synthetic multi-seed rotation generalization (3 seeds: 42, 100, 2026) &amp; speed charts</strong></summary>
+<summary>Synthetic multi-seed rotation generalization (seeds 42, 100, 2026) and speed charts</summary>
 
 <br>
 
-Models are trained on 800 synthetic RGB-D scenes restricted to $[-30^\circ, +30^\circ]$ (26 epochs, no rotation augmentation), then tested on `val_id`, discrete `rot90` ($90^\circ/180^\circ/270^\circ$; note $180^\circ$ wraps back into $[-30^\circ, +30^\circ]$ under $\pi$-symmetry), uniform `full_rot` ($[-\pi/2, \pi/2)$), and `degraded` sensor inputs.
+Models are trained on 800 synthetic RGB-D scenes with object angles restricted to $[-30^\circ, +30^\circ]$ (26 epochs, no rotation augmentation), then evaluated on `val_id`, discrete `rot90` ($90^\circ/180^\circ/270^\circ$; note that $180^\circ$ wraps back into $[-30^\circ, +30^\circ]$ due to $\pi$-symmetry), uniform `full_rot` ($[-\pi/2, \pi/2)$), and sensor-perturbed `degraded` scenes.
 
 | Model | Params | `val_id` (%) | `rot90` (%) | `full_rot` (%) | `degraded` (%) |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -164,22 +166,22 @@ Models are trained on 800 synthetic RGB-D scenes restricted to $[-30^\circ, +30^
 
 ---
 
-## Trade-offs &amp; Known Limitations
+## Limitations
 
-- **Unfolded deployment weights:** `.deploy()` removes group-rotation overhead by materializing the 4 rotated filter banks as standard `nn.Conv2d` weights, increasing runtime parameters from `47,985` to `171,625` (~3.58x, `737.4 KB` TorchScript).
-- **`GeoFreqStem` is data-dependent:** It adds +1.47% on Cornell IW but slightly reduces accuracy on clean synthetic multi-seed splits. Disable it via `use_geofreq=False` when training on clean synthetic data.
-- **Accuracy vs. speed vs. size:** `MobileNetV3-Grasp` (135K) gets higher raw Cornell accuracy (92.43% IW / 92.99% OW) at 2.82x canonical parameters and 1.54x higher GPU latency.
-- **Discrete $C_4$ only:** Exact equivariance holds for $90^\circ$ increments; intermediate angles rely on learned interpolation.
-- **Uncalibrated `log_var` head:** Raw `log_var` outputs are not reliably correlated with grasp error on perturbed inputs (Spearman $\rho = -0.058$ on `degraded`) and need post-hoc calibration before safety-critical use.
-- **`GG-CNN` baseline sensitivity:** Without BatchNorm, `GG-CNN` converges poorly under the shared `AdamW (lr=2.5e-3)` synthetic schedule.
+- Calling `.deploy()` speeds up inference by unfolding the 4 rotated filter banks into standard `nn.Conv2d` layers. This expands the runtime parameter count from `47,985` to `171,625` (~3.58x), though the exported TorchScript file is still only `737.4 KB`.
+- `GeoFreqStem` helps on real Cornell images (`+1.47%` IW), but slightly lowers accuracy on clean synthetic scenes. Set `use_geofreq=False` when training on clean synthetic data.
+- `MobileNetV3-Grasp` (135K params) achieves higher raw accuracy on Cornell (92.43% IW / 92.99% OW), at the cost of 2.82x more training parameters and 1.54x higher GPU latency.
+- Equivariance is exact only for $90^\circ$ rotations (the $C_4$ group). Intermediate orientations still rely on learned interpolation.
+- The auxiliary `log_var` branch is trained jointly with the grasp loss, but its raw output does not correlate well with grasp error under sensor noise (Spearman $\rho = -0.058$). It needs post-hoc calibration before being used to reject uncertain grasps.
+- `GG-CNN` has no BatchNorm layers and converges poorly under the shared `AdamW (lr=2.5e-3)` schedule used in the synthetic benchmark.
 
 ---
 
 <details>
-<summary><strong>Reproducing Experiments &amp; Repository Layout</strong></summary>
+<summary>Reproducing experiments and repository layout</summary>
 
 ```bash
-# 1. Equivariance & .deploy() equivalence unit tests
+# 1. Equivariance and .deploy() unit tests
 python tests/test_equivariance_and_deploy.py
 
 # 2. Download Cornell dataset and run 5-fold IW/OW benchmark
@@ -195,13 +197,14 @@ python scripts/benchmark_speed.py
 # 5. MuJoCo 3D single-object and cluttered tabletop trials
 python scripts/sim_robot_eval.py --episodes 30
 python scripts/sim_clutter_eval.py --episodes 50
+python scripts/record_mujoco_gif.py
 ```
 
 ```text
 equigrasp_nano/
   layers/
     c4_equiv.py          # C4LiftConv2d, C4GroupConv2d, C4BatchNorm2d, RepC4Block + .deploy()
-    geofreq_stem.py      # Fixed isotropic geometric cues + learnable channel scales
+    geofreq_stem.py      # Fixed isotropic geometric filters + learnable channel scales
   models/
     equigrasp_nano.py    # EquiGraspNano & C4IrrepGraspHead
     baselines.py         # GGCNN, GRConvNet, MobileNetV3Grasp, PlainNanoGrasp, TFGrasp, EquivGraspStd
@@ -210,9 +213,9 @@ equigrasp_nano/
     public_datasets.py   # Cornell / Jacquard dataset loaders
   losses.py              # Grasp loss
   metrics.py             # Rotated-rectangle IoU & angle evaluation
-scripts/                 # Training, Cornell CV, speed benchmark, and MuJoCo evaluation scripts
+scripts/                 # Training, Cornell CV, speed benchmark, and MuJoCo scripts
 tests/                   # Equivariance and train-vs-deploy unit tests
-assets/                  # Logged JSON results and benchmark figures
+assets/                  # Logged JSON results and figures
 ```
 
 </details>

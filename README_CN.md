@@ -2,7 +2,7 @@
 
 # EquiGrasp-Nano
 
-纯 PyTorch 实现的轻量级 $C_4$ 等变平面抓取网络，训练参数 48K，部署时可折叠为标准 `Conv2d`（RTX 2000 Ada 实测 658 FPS）。
+纯 PyTorch 实现的轻量级 $C_4$ 等变平面抓取网络：训练参数 48K，部署时可折叠成标准 `Conv2d`（RTX 2000 Ada 实测 658 FPS）。
 
 [![CI](https://github.com/markus4042/EquiGrasp-Nano/actions/workflows/ci.yml/badge.svg)](https://github.com/markus4042/EquiGrasp-Nano/actions/workflows/ci.yml)
 [![Python 3.9+](https://img.shields.io/badge/python-3.9+-blue.svg)](https://www.python.org/downloads/)
@@ -15,7 +15,7 @@
 
 <img src="assets/figures/mujoco_demo.gif" width="84%" alt="MuJoCo 3D 抓取仿真动画">
 
-*MuJoCo 3.2.7 真实物理仿真演示：部署态 `EquiGrasp-Nano`（GPU 1.52 ms）根据带噪杂乱 RGB-D 单次预测抓取框，随后由 PD 控制器完成抓举（50 组测试成功率 96.0%）。*
+*MuJoCo 3.2.7 真实物理仿真：部署态 `EquiGrasp-Nano`（GPU 1.52 ms）根据带噪杂乱 RGB-D 图像单次预测抓取框，随后由 PD 控制器完成抓举（50 组测试成功率 96.0%）。*
 
 </div>
 
@@ -26,28 +26,28 @@
 | 项目 | 实测结果 | 备注 |
 | --- | --- | --- |
 | 参数量（训练 / 部署） | `47,985` / `171,625` | `.deploy()` 会把 4 个方向的卷积核展开成标准 `nn.Conv2d`，导出 TorchScript 约 `737.4 KB` |
-| 推理耗时（`128x128`） | GPU `1.52 ms` (658 FPS) / CPU `16.96 ms` (59 FPS) | 相对训练态多分支图，GPU 快 `8.44x`，CPU 快 `1.78x` |
-| $C_4$ 等变误差 | 训练态 `4.32e-7` / 部署态 `5.44e-7` | 不依赖 `escnn` / `e2cnn`，FP32 `eval()` 模式下测试 |
+| 推理耗时（`128x128`） | GPU `1.52 ms` (658 FPS) / CPU `16.96 ms` (59 FPS) | 相比训练态多分支结构，GPU 快 `8.44x`，CPU 快 `1.78x` |
+| $C_4$ 等变误差 | 训练态 `4.32e-7` / 部署态 `5.44e-7` | 纯 PyTorch 实现（不依赖 `escnn` / `e2cnn`），FP32 `eval()` 模式下实测 |
 | 抓取表现 | Cornell IW `90.62%` / 杂乱 MuJoCo `96.0%` | 均在 `128x128` RGB-D 下从头训练 |
 
 ---
 
 ## 为什么这样设计
 
-平行夹爪转 $180^\circ$ 和没转一样（$\pi$ 周期对称）。把输入图像旋转 $90^\circ$ 后，抓取角变成 $\theta + \pi/2$，对应的双倍角编码刚好会整体取反：
+平行夹爪转 $180^\circ$ 和没转一样（$\pi$ 周期对称）。当输入图像旋转 $90^\circ$ 时，抓取角会变成 $\theta + \pi/2$，对应的双倍角编码刚好整体取反：
 
 $$(\cos 2\theta, \sin 2\theta) \;\mapsto\; (-\cos 2\theta, -\sin 2\theta)$$
 
-如果直接对群卷积特征做池化，或者像常规网络那样接一个普通 $1 \times 1$ 卷积头，旋转 $90^\circ$ 后的这个取反关系就会被破坏。这里把最后一层 $C_4$ 特征 $F = (F_0, F_1, F_2, F_3)$ 拆成两路：
+如果像常见做法那样，在群卷积主干后面直接做群池化或接普通 $1 \times 1$ 卷积头，旋转 $90^\circ$ 后的这个取反关系就会丢失。这里把最后一层 $C_4$ 特征 $F = (F_0, F_1, F_2, F_3)$ 拆成两路来解码：
 
-- 取四方向均值 $F_{\text{inv}} = \frac{1}{4}(F_0 + F_1 + F_2 + F_3)$（旋转不变），用来预测抓取质量 $Q$、夹爪宽度 $W$ 和方差项 $\log \sigma^2$。
-- 取交替组合 $F_{\text{alt}} = \frac{1}{4}(F_0 - F_1 + F_2 - F_3)$（旋转 $90^\circ$ 时精确变号），再经过两层无偏置 `Tanh` 映射（奇函数，满足 $f(-x) = -f(x)$），直接输出 $(\cos 2\theta, \sin 2\theta)$。
+- 四方向取均值 $F_{\text{inv}} = \frac{1}{4}(F_0 + F_1 + F_2 + F_3)$，对 $90^\circ$ 旋转保持不变，用来预测抓取质量 $Q$、夹爪宽度 $W$ 和方差项 $\log \sigma^2$。
+- 四方向做交替加减 $F_{\text{alt}} = \frac{1}{4}(F_0 - F_1 + F_2 - F_3)$，在图像旋转 $90^\circ$ 时精确变号，再经过两层无偏置 `Tanh` 映射（奇函数，$f(-x) = -f(x)$），直接输出 $(\cos 2\theta, \sin 2\theta)$。
 
 <div align="center">
 <img src="assets/figures/architecture.png" width="94%" alt="EquiGrasp-Nano 网络结构">
 </div>
 
-前端还加了一个可选的 `GeoFreqStem`：对亮度和深度各算三组固定滤波（$5\times 5$ 局部高通、$1/4$ 归一化拉普拉斯、Sobel 梯度幅值），用 6 个可学习的标量系数缩放后拼回原输入。
+前端还带有一个可选的 `GeoFreqStem`：对亮度和深度各做三组固定滤波（$5\times 5$ 局部高通、$1/4$ 归一化拉普拉斯、Sobel 梯度幅值），乘上 6 个可学习的标量系数后拼回原输入。
 
 ---
 
@@ -171,7 +171,7 @@ python tests/test_equivariance_and_deploy.py
 - 调用 `.deploy()` 提速的代价是把 4 个方向的卷积核显式展开，运行时权重会从 `47,985` 涨到 `171,625`（约 3.58 倍），不过整体 TorchScript 文件仍然只有 `737.4 KB`。
 - `GeoFreqStem` 并不是所有场景都涨点：在真实 Cornell IW 上涨了 `+1.47%`，但在干净合成图上反而不如关掉它；如果自己在干净仿真数据上训，直接设 `use_geofreq=False` 就行。
 - 如果只看 Cornell 原始准确率，135K 参数的 `MobileNetV3-Grasp`（92.43% IW / 92.99% OW）比本模型更高，代价是训练参数多 2.82 倍、GPU 慢 1.54 倍。
-- 网络只保证 $90^\circ$ 倍数的严格等变，中间角度仍然要靠网络自己插值。
+- 网络只保证 $90^\circ$ 倍数旋转下的严格等变（$C_4$ 群），中间角度仍靠网络自己插值学习。
 - 输出头里带的 `log_var` 分支虽然参与了联合训练，但在加噪测试集上和实际误差几乎没正相关（Spearman $\rho = -0.058$），目前不能直接拿来做拒识。
 - `GG-CNN` 原版没有 BatchNorm，在统一 `AdamW (lr=2.5e-3)` 的合成实验配置下很难收敛，这部分对比仅供参考。
 
@@ -194,9 +194,10 @@ python scripts/run_journal_experiments.py
 # 4. CPU/GPU 测速与 TorchScript 导出
 python scripts/benchmark_speed.py
 
-# 5. MuJoCo 3D 单物体与杂乱桌面抓举
+# 5. MuJoCo 3D 单物体与杂乱桌面抓举 + 录制演示动图
 python scripts/sim_robot_eval.py --episodes 30
 python scripts/sim_clutter_eval.py --episodes 50
+python scripts/record_mujoco_gif.py
 ```
 
 ```text
