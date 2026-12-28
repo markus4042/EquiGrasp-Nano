@@ -13,9 +13,9 @@
 
 <br>
 
-<img src="assets/figures/mujoco_sequences.png" width="96%" alt="MuJoCo 3D 抓取序列">
+<img src="assets/figures/mujoco_demo.gif" width="84%" alt="MuJoCo 3D 抓取仿真动画">
 
-*MuJoCo 3.2.7 单次顶视 RGB-D 预测 + PD 控制抓举（50 组 3-4 物体杂乱噪声桌面，成功率 96.0%）。*
+*MuJoCo 3.2.7 真实物理仿真演示：部署态 `EquiGrasp-Nano`（GPU 1.52 ms）根据带噪杂乱 RGB-D 单次预测抓取框，随后由 PD 控制器完成抓举（50 组测试成功率 96.0%）。*
 
 </div>
 

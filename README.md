@@ -13,9 +13,9 @@
 
 <br>
 
-<img src="assets/figures/mujoco_sequences.png" width="96%" alt="MuJoCo 3D pick-and-lift sequences">
+<img src="assets/figures/mujoco_demo.gif" width="84%" alt="MuJoCo 3D pick-and-lift animation">
 
-*Single-shot RGB-D grasp prediction + PD pick-and-lift in MuJoCo 3.2.7 (96.0% success across 50 cluttered 3-4 object episodes with sensor noise).*
+*Real-time MuJoCo 3.2.7 demo: deployed `EquiGrasp-Nano` (1.52 ms GPU) predicts a single-shot grasp from noisy cluttered RGB-D input, followed by PD pick-and-lift (96.0% success across 50 episodes).*
 
 </div>
 
